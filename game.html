@@ -1,0 +1,236 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+      body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to top, #a8edea, #fed6e3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Poppins', sans-serif;
+    }
+    /* Video Game Box */
+    .game {
+      width: 600px;
+      height: 250px;
+      background: #fff;
+      border: 3px solid #333;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #player {
+      width: 50px;
+      height: 50px;
+      background-image: url('bird.png'); /* Replace with your face */
+      background-size: cover;
+      position: absolute;
+      bottom: 0;
+      left: 50px;
+    }
+
+    /* Re-use for the top obstacle */
+    #hurdle {
+      width: 40px;
+      height: 40px;
+      background-color: #ff5252;
+      position: absolute;
+      bottom: 0;
+      left: 600px;
+      animation: moveHurdle 2s linear infinite;  /* Attaching Movement of the hurdle box */
+    }
+
+
+    #hurdleTop{
+      width: 40px;
+      height: 40px;
+      background-color: #ff5252;
+      position: absolute;
+      top: 0; /*move the hurdle on the top */
+      left: 600px;
+      animation: moveHurdle 2s linear infinite;  /* Attaching Movement of the hurdle box */
+    }
+
+
+
+    /* Movement of the hurdle box */
+    @keyframes moveHurdle {
+      0% { left: 600px; } /*animation starts at 600px*/
+      100% { left: -40px; } /*animation ends at -40px*/
+    }
+    /* what the jump animation will look like */ 
+    .jump {
+      animation: jump 0.6s ease-out;
+    }
+    /* Jump animation from bottom, peak, back to bottom */
+    @keyframes jump {
+      0% { bottom: 0; }
+      50% { bottom: 150px; }
+      100% { bottom: 0; }
+    }
+
+
+
+
+    </style>
+    
+</head>
+<body>
+
+    <div class="game">  
+    <div id="player"></div>
+    <div id="hurdle"></div> 
+
+    <!--Add the second Hurdle-->
+    <div id= "hurdleTop"></div>
+
+
+    <!--Score -->
+    <p id="score">Score: 0</p>
+
+
+    <!--Health -->
+    <p id="health">Health: 2</p>
+  </div>
+
+  <script>
+    //gets the player
+    const player = document.getElementById("player");
+    //gets the hurdle
+    const hurdle = document.getElementById("hurdle");
+    //gets the hurdleTOP
+    const hurdleTop = document.getElementById("hurdleTop");
+
+
+    const game = document.querySelector(".game");
+    const step = 15; // pixels per key press
+
+    //gets the score
+    const scoreElement = document.getElementById("score");
+    let score = 0;
+    let hasScoredThisObstacle = false;
+
+
+    //Health status 
+    let health = 2;
+    let gameEnded = false; //game has not ended only true when health is 0
+    const healthElement = document.getElementById("health"); // add this in HTML
+    //function to place the player back 
+    function resetRound() {
+    player.style.left = "50px";
+    player.style.bottom = "0px";
+
+    // reset both obstacles at the same time
+    hurdle.style.animation = "none";
+    hurdleTop.style.animation = "none";
+    void hurdle.offsetWidth; // reflow
+
+    hurdle.style.animation = "moveHurdle 2s linear infinite";
+    hurdleTop.style.animation = "moveHurdle 2s linear infinite";
+    }
+
+
+    //jump function when triggered 
+    function jump() {
+      //check if player does not have jump class
+      if (!player.classList.contains("jump")) {
+        //add the jump class to player to trigger the jump 
+        player.classList.add("jump");
+        //run the code after a delay, when animation is done can be triggered again 
+        setTimeout(() => {
+          player.classList.remove("jump");
+          //delat is 600 milliseconds 
+        }, 600);
+      }
+    }
+
+    let isAlive = setInterval(() => {
+      //reads the current value of the player bottom, left side and the width 
+      const playerBottom = parseInt(window.getComputedStyle(player).getPropertyValue("bottom"));   
+      const playerLeft = parseInt(getComputedStyle(player).getPropertyValue("left"));
+      const playerWidth = player.offsetWidth;
+
+      
+      //reads the current value of the hurdle left side 
+      const hurdleLeft = parseInt(window.getComputedStyle(hurdle).getPropertyValue("left"));
+      const hurdleWidth = hurdle.offsetWidth;
+      const hurdleHeight = hurdle.offsetHeight; 
+
+
+      //Changing the collision to when the hurdle and the player overlap 
+      const xOverlap = hurdleLeft < playerLeft + playerWidth && hurdleLeft + hurdleWidth > playerLeft; 
+
+
+      if (!gameEnded && xOverlap && playerBottom < hurdleHeight) {
+        health--; //health decreases 
+        healthElement.textContent = "Health: " + health;
+
+        if (health > 0) {
+          alert("You got hit there is one chance left");
+          resetRound(); //resets the player back
+          return; // stop this tick
+        } else {
+          gameEnded = true;//this is where the game will end
+          clearInterval(isAlive);//stops the loop
+          hurdle.style.animationPlayState = "paused";//stopanimation
+          const top = document.getElementById("hurdleTop");
+          if (top) top.style.animationPlayState = "paused";
+          alert("Game Over! Press ENTER to play again.");
+        }
+      }
+
+      
+
+
+      //scoreboard 
+      const hurdleRight = hurdleLeft + hurdleWidth; //right edge of the hurdle for player to jump over 
+     //not scored yet AND right side of the hurdle is left of the player, so hurdle passed
+      if (!hasScoredThisObstacle && hurdleRight < playerLeft) {
+        score++;
+        //update score elemlent on screen
+        scoreElement.textContent = "Score: " + score; 
+        hasScoredThisObstacle = true; 
+      }
+
+      // when obstacle respawns on right side, allow scoring next cycle
+      if (hurdleLeft > game.clientWidth - hurdleWidth ) {
+        hasScoredThisObstacle = false;
+      }
+
+
+    }, 10);
+
+      //left and right function 
+      function movePlayer(lateral) {
+        //current left position 
+        const currentLeft = parseInt(getComputedStyle(player).getPropertyValue("left")); //where is the player right now 
+        //farthest allowed right position for left of player
+        //game box width minus player size width
+        const maxLeft = game.clientWidth - player.offsetWidth; //stops player right side at the wall
+
+        let nextLeft = currentLeft + lateral;
+        if (nextLeft < 0) nextLeft = 0; //force nextleft to 0 can't go off-screen
+        if (nextLeft > maxLeft) nextLeft = maxLeft; //force player to stay inside box 
+
+        player.style.left = nextLeft + "px";
+}
+
+
+
+
+    //Create key presses attached to the jump function 
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" || e.code === "ArrowUp")  jump();//calls the jump function when button is pressed
+
+      if (e.code === "ArrowLeft") movePlayer(-step);
+      if (e.code === "ArrowRight") movePlayer(step);
+    });
+
+  </script>
+</body>
+</html>
